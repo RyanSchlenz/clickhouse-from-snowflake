@@ -1,0 +1,59 @@
+## 1. Cloning
+
+-- disk space in use before, MB
+7810
+0.022
+
+-- clone the 10M-row staging table (time in seconds on the last line)
+0.014
+
+-- rows in the clone
+10099717
+0.002
+
+-- disk space in use after, MB (hard-linked files are not stored twice)
+7810
+0.002
+
+-- size of the clone as ClickHouse reports it
+344.20 MiB
+0.007
+
+## 2. Time travel syntax
+
+-- Snowflake-style AT(OFFSET)
+Code: 62. DB::Exception: Syntax error: failed at position 51 (=): => -60). Expected one of: token, Comma. (SYNTAX_ERROR)
+
+
+-- SQL-standard FOR SYSTEM_TIME AS OF
+Code: 62. DB::Exception: Syntax error: failed at position 45 (SYSTEM_TIME): SYSTEM_TIME AS OF now() - 60. Expected one of: FINAL, SAMPLE, STREAM, table, table function, subquery or list of joined tables, array join, LEFT ARRAY JOIN, INNER, ARRAY JOIN, GLOBAL, 
+
+
+## 3. Alias trap
+
+-- filter on a column that a SELECT alias shadows: other databases return 1 row
+0.010
+
+-- same query with prefer_column_name_to_alias = 1
+A
+0.014
+
+-- aggregate aliased to its own column name, then reused
+0.012
+Received exception from server (version 26.12.1):
+Code: 184. DB::Exception: Received from localhost:9000. DB::Exception: Aggregate function sum(x) AS x is found inside another aggregate function in query. (ILLEGAL_AGGREGATION)
+(query: SELECT sum(x) AS x, max(x) AS biggest FROM (SELECT number AS x FROM numbers(10)))
+
+-- same query with prefer_column_name_to_alias = 1
+45	9
+0.005
+
+## 4. now64() default on a column added later
+
+-- first read
+2026-12-28 20:30:49.014
+0.004
+
+-- second read, two seconds later (a stored value would not change)
+2026-12-28 20:30:51.204
+0.002
